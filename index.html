@@ -1,77 +1,291 @@
-<!doctype html>
-<html lang="id">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>INCURSION VR — Chapter 01</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INCURSION VR 2 - Alpha 0.3</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050713;color:#eef4ff;font-family:system-ui,Arial}
-canvas{display:block}#hud{position:fixed;z-index:3;top:12px;left:12px;max-width:330px;padding:12px 14px;border:1px solid #986aff99;border-radius:12px;background:#090b1ddd;backdrop-filter:blur(8px);font-size:13px}
-#brand{font-weight:900;letter-spacing:.15em;color:#d9c5ff}#mission{margin-top:7px}#stats{margin-top:6px;color:#a9eaff;font-size:12px}
-#help{position:fixed;z-index:3;bottom:12px;left:12px;max-width:min(470px,calc(100vw - 24px));padding:10px 12px;border:1px solid #60dfff66;border-radius:10px;background:#080a1ddd;font-size:12px;line-height:1.45}
-#overlay{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:#03040bb8}
-#panel{max-width:490px;margin:16px;padding:25px;text-align:center;border:1px solid #9d70ffbb;border-radius:18px;background:linear-gradient(145deg,#15112cf2,#080b19f2);box-shadow:0 0 55px #783bff55}
-h1{margin:0 0 8px;font-size:clamp(27px,7vw,43px);letter-spacing:.12em}p{font-size:14px;line-height:1.55;color:#c9d3ee}
-button{margin:6px;padding:13px 18px;border:0;border-radius:10px;background:linear-gradient(90deg,#8a42ff,#1bbce9);color:white;font-weight:850;font-size:14px}
-#toast{position:fixed;z-index:8;top:17%;left:50%;transform:translateX(-50%);display:none;padding:10px 15px;border:1px solid #a77aff;border-radius:12px;background:#100e25ee;text-align:center}
+body{margin:0;background:#050713;color:white;font-family:Arial;overflow:hidden}
+canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;padding:15px;background:#101329dd;border:1px solid #8d55ff;border-radius:12px;z-index:2}
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:#03040bdd;z-index:5}
+#panel{text-align:center;padding:30px;border:1px solid #985aff;border-radius:20px;background:#101329}
+button{padding:15px 25px;border:0;border-radius:10px;background:linear-gradient(90deg,#8a42ff,#1bbce9);color:white;font-weight:bold}
 </style>
 </head>
 <body>
-<div id="hud"><div id="brand">INCURSION VR // CHAPTER 01</div><div id="mission">MISSION: Recover 3 dimensional cores.</div><div id="stats">ENERGY 100 · CORES 0/3 · DRONES 0</div></div>
-<div id="help">QUEST 3S: Trigger = energy pulse · Grip = grab/release relics · Move your arms near surfaces to push off. DESKTOP: WASD move · Mouse look · Click fire · E interact.</div>
-<div id="overlay"><div id="panel"><h1>INCURSION VR</h1><p><b>CHAPTER 01 — THE FIRST BREACH</b></p><p>A dimensional rupture tears open above Meridian City. Recover three energy cores, survive the invasion drones, and seal the breach before two realities collide.</p><button id="start">START MISSION</button><button id="enter">ENTER VR</button><p style="font-size:11px">Original superhero multiverse fan-style concept. Prototype build; internet required to load Three.js.</p></div></div>
-<div id="toast"></div>
+<div id="hud">
+<b>INCURSION VR 2 // ALPHA 0.3</b>
+<div id="stats">HEALTH 100 | ENERGY 100</div>
+<div id="cores">CORES 0/3</div>
+</div>
+<div id="menu">
+<div id="panel">
+<h1>INCURSION VR 2</h1>
+<p>CHAPTER 01 — THE FIRST BREACH</p>
+<button id="start">START MISSION</button>
+<button id="vr">ENTER VR</button>
+</div>
+</div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x050713);scene.fog=new THREE.Fog(0x07091c,24,100);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.05,180);camera.position.set(0,1.7,9);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0x9bcaff,0x21102e,1.6));
-const sun=new THREE.DirectionalLight(0xc3d7ff,2.0);sun.position.set(8,18,7);sun.castShadow=true;scene.add(sun);
-const breachLight=new THREE.PointLight(0x923cff,35,35);breachLight.position.set(0,6,-22);scene.add(breachLight);
-const mats={ground:new THREE.MeshStandardMaterial({color:0x14192b,roughness:.92}),building:new THREE.MeshStandardMaterial({color:0x202844,metalness:.45,roughness:.65}),purple:new THREE.MeshStandardMaterial({color:0x7e35ff,emissive:0x6c1cff,emissiveIntensity:1.8}),cyan:new THREE.MeshStandardMaterial({color:0x36dfff,emissive:0x087ca8,emissiveIntensity:1.2}),red:new THREE.MeshStandardMaterial({color:0xff3e62,emissive:0xa30027,emissiveIntensity:1.3}),gold:new THREE.MeshStandardMaterial({color:0xffcb55,emissive:0x9a4a00,emissiveIntensity:1.2})};
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(180,180),mats.ground);floor.rotation.x=-Math.PI/2;floor.position.y=0;floor.receiveShadow=true;scene.add(floor);
-const grid=new THREE.GridHelper(180,90,0x553a91,0x25304c);grid.position.y=.015;scene.add(grid);
-function cube(x,y,z,sx,sy,sz,material){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
-for(let i=0;i<38;i++){let x=(Math.random()-.5)*85,z=-Math.random()*90-8,h=5+Math.random()*20,w=3+Math.random()*7;let b=cube(x,h/2,z,w,h,w,mats.building);for(let j=0;j<5;j++)cube(x-w*.32+(j%2)*w*.45,1.2+Math.floor(j/2)*2,z-w/2-.02,.35,.7,.08,mats.cyan);}
-const portal=new THREE.Group();portal.position.set(0,5,-28);scene.add(portal);
-const ring=new THREE.Mesh(new THREE.TorusGeometry(4.2,.28,16,100),mats.purple);portal.add(ring);
-const inner=new THREE.Mesh(new THREE.CircleGeometry(3.95,64),new THREE.MeshBasicMaterial({color:0x1c0d40,transparent:true,opacity:.65,side:THREE.DoubleSide}));portal.add(inner);
-for(let i=0;i<3;i++){let r=new THREE.Mesh(new THREE.TorusGeometry(2.4+i*.7,.035,8,80),new THREE.MeshBasicMaterial({color:i%2?0x36dfff:0xd18aff}));r.rotation.z=i*.8;portal.add(r);}
-const stars=new THREE.Group();scene.add(stars);for(let i=0;i<550;i++){let s=new THREE.Mesh(new THREE.SphereGeometry(.045,5,5),new THREE.MeshBasicMaterial({color:i%4?0x9bbcff:0xc58aff}));s.position.set((Math.random()-.5)*130,Math.random()*48-4,-Math.random()*110);stars.add(s);}
-const player={pos:new THREE.Vector3(0,1.7,9),vel:new THREE.Vector3(),energy:100,cores:0,started:false,won:false};let drones=[],cores=[],shots=[],held=null;
-function makeCore(x,y,z){let g=new THREE.Group();g.position.set(x,y,z);let a=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),mats.gold);a.castShadow=true;g.add(a);let halo=new THREE.Mesh(new THREE.TorusGeometry(.72,.035,8,40),mats.cyan);halo.rotation.x=Math.PI/2;g.add(halo);scene.add(g);cores.push(g);}
-makeCore(-7,1.2,-13);makeCore(7,1.2,-25);makeCore(0,2.0,-39);
-function makeDrone(x,y,z){let g=new THREE.Group();g.position.set(x,y,z);let body=new THREE.Mesh(new THREE.OctahedronGeometry(.8,0),mats.red);body.castShadow=true;g.add(body);let eye=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8),mats.cyan);eye.position.z=.65;g.add(eye);let ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.06,8,32),mats.red);ring.rotation.x=Math.PI/2;g.add(ring);scene.add(g);drones.push({g,hp:2,phase:Math.random()*6});}
-for(let i=0;i<5;i++)makeDrone((Math.random()-.5)*18,2+Math.random()*4,-15-Math.random()*35);
-const controllers=[],grips=[];for(let i=0;i<2;i++){let c=renderer.xr.getController(i);c.userData.prev=new THREE.Vector3();c.userData.ready=false;c.addEventListener('connected',e=>{c.userData.handedness=e.data.handedness});c.addEventListener('disconnected',()=>{});c.addEventListener('selectstart',()=>fireFrom(c));c.addEventListener('squeezestart',()=>grabNearest(c));c.addEventListener('squeezeend',()=>{if(held){held=null;toast('Relic released');}});scene.add(c);controllers.push(c);let grip=renderer.xr.getControllerGrip(i);scene.add(grip);grips.push(grip);}
-function toast(t){let e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.style.display='none',2200);}
-function updateHud(){document.getElementById('stats').textContent=`ENERGY ${Math.round(player.energy)} · CORES ${player.cores}/3 · DRONES ${drones.length}`;document.getElementById('mission').textContent=player.cores<3?'MISSION: Recover 3 dimensional cores.':'MISSION: Approach the breach and seal it.';}
-function grabNearest(c){let p=new THREE.Vector3();c.getWorldPosition(p);let best=null,d=2.2;for(let o of cores){let q=o.position.distanceTo(p);if(q<d){best=o;d=q;}}if(best){held=best;toast('Core secured — move it to your objective');}}
-function fireFrom(obj){if(!player.started||player.energy<8)return;player.energy-=8;let origin=new THREE.Vector3(),dir=new THREE.Vector3(0,0,-1);obj.getWorldPosition(origin);dir.applyQuaternion(obj.getWorldQuaternion(new THREE.Quaternion())).normalize();let b=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),mats.cyan);b.position.copy(origin);scene.add(b);shots.push({m:b,v:dir.multiplyScalar(32),life:1.8});}
-const raycaster=new THREE.Raycaster();let mouseDown=false,keys={};let yaw=0,pitch=0;
-function desktopFire(){if(!player.started||player.energy<8)return;player.energy-=8;let d=new THREE.Vector3();camera.getWorldDirection(d);let b=new THREE.Mesh(new THREE.SphereGeometry(.14,8,8),mats.cyan);b.position.copy(camera.position);scene.add(b);shots.push({m:b,v:d.multiplyScalar(34),life:1.8});}
-window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')grabNearest(camera);if(e.code==='Escape')document.getElementById('overlay').style.display='grid';});
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x050713);
+scene.fog=new THREE.Fog(0x050713,20,100);
+
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);
+camera.position.set(0,1.7,9);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.xr.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0x99ccff,0x25102e,2));
+
+const light=new THREE.PointLight(0x9933ff,35,50);
+light.position.set(0,7,-25);
+scene.add(light);
+
+const floor=new THREE.Mesh(
+new THREE.PlaneGeometry(180,180),
+new THREE.MeshStandardMaterial({color:0x14192b})
+);
+floor.rotation.x=-Math.PI/2;
+scene.add(floor);
+
+const grid=new THREE.GridHelper(180,90,0x7733ff,0x26304c);
+grid.position.y=.02;
+scene.add(grid);
+
+function box(x,y,z,w,h,d,color){
+const o=new THREE.Mesh(
+new THREE.BoxGeometry(w,h,d),
+new THREE.MeshStandardMaterial({color,metalness:.5,roughness:.5})
+);
+o.position.set(x,y,z);
+scene.add(o);
+return o;
+}
+
+for(let i=0;i<35;i++){
+let x=(Math.random()-.5)*80;
+let z=-Math.random()*85-5;
+let h=5+Math.random()*18;
+box(x,h/2,z,4,h,4,0x202b49);
+}
+
+const portal=new THREE.Group();
+portal.position.set(0,5,-28);
+scene.add(portal);
+
+const ring=new THREE.Mesh(
+new THREE.TorusGeometry(4,.3,16,80),
+new THREE.MeshStandardMaterial({
+color:0x9933ff,
+emissive:0x7711ff,
+emissiveIntensity:2
+})
+);
+portal.add(ring);
+
+const player={
+health:100,
+energy:100,
+cores:0,
+started:false
+};
+
+const coreObjects=[];
+const drones=[];
+const shots=[];
+
+function createCore(x,y,z){
+const g=new THREE.Group();
+g.position.set(x,y,z);
+const crystal=new THREE.Mesh(
+new THREE.IcosahedronGeometry(.5,1),
+new THREE.MeshStandardMaterial({
+color:0xffcc55,
+emissive:0xaa5500
+})
+);
+g.add(crystal);
+scene.add(g);
+coreObjects.push(g);
+}
+
+createCore(-7,1,-13);
+createCore(7,1,-25);
+createCore(0,2,-39);
+
+function createDrone(x,y,z){
+const g=new THREE.Group();
+g.position.set(x,y,z);
+const body=new THREE.Mesh(
+new THREE.OctahedronGeometry(.8),
+new THREE.MeshStandardMaterial({
+color:0xff2244,
+emissive:0x990022
+})
+);
+g.add(body);
+scene.add(g);
+drones.push({g,hp:2});
+}
+
+for(let i=0;i<5;i++)
+createDrone((Math.random()-.5)*18,3,-15-Math.random()*30);
+
+function fire(origin,direction){
+if(!player.started||player.energy<8)return;
+player.energy-=8;
+const b=new THREE.Mesh(
+new THREE.SphereGeometry(.15),
+new THREE.MeshBasicMaterial({color:0x33ddff})
+);
+b.position.copy(origin);
+scene.add(b);
+shots.push({mesh:b,velocity:direction.clone().multiplyScalar(30),life:2});
+}
+
+const controllers=[];
+for(let i=0;i<2;i++){
+const c=renderer.xr.getController(i);
+c.addEventListener('selectstart',()=>{
+const p=new THREE.Vector3();
+const d=new THREE.Vector3(0,0,-1);
+c.getWorldPosition(p);
+d.applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion()));
+fire(p,d);
+});
+scene.add(c);
+controllers.push(c);
+}
+
+const keys={};
+window.addEventListener('keydown',e=>keys[e.code]=true);
 window.addEventListener('keyup',e=>keys[e.code]=false);
-renderer.domElement.addEventListener('click',()=>{if(player.started&&!renderer.xr.isPresenting)desktopFire();});
-let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;});window.addEventListener('pointerup',()=>dragging=false);window.addEventListener('pointermove',e=>{if(dragging&&!renderer.xr.isPresenting&&player.started){yaw-=(e.clientX-lastX)*.004;pitch=Math.max(-1.1,Math.min(1.1,pitch-(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;}});
-function start(){player.started=true;document.getElementById('overlay').style.display='none';toast('Mission started. Recover the three cores.');}
+
+let yaw=0;
+let pitch=0;
+let dragging=false;
+let lastX=0,lastY=0;
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+dragging=true;
+lastX=e.clientX;
+lastY=e.clientY;
+});
+
+window.addEventListener('pointerup',()=>dragging=false);
+
+window.addEventListener('pointermove',e=>{
+if(!dragging||renderer.xr.isPresenting)return;
+yaw-=(e.clientX-lastX)*.004;
+pitch=Math.max(-1,Math.min(1,pitch-(e.clientY-lastY)*.004));
+lastX=e.clientX;
+lastY=e.clientY;
+});
+
+function start(){
+player.started=true;
+document.getElementById('menu').style.display='none';
+}
+
 document.getElementById('start').onclick=start;
-document.getElementById('enter').onclick=async()=>{try{if(!navigator.xr)throw new Error('WebXR tidak tersedia di browser ini');let ok=await navigator.xr.isSessionSupported('immersive-vr');if(!ok)throw new Error('Immersive VR tidak didukung');start();await renderer.xr.setSession(await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']}));}catch(e){toast(e.message||'Gagal masuk VR');}};
-function finish(){if(player.won)return;player.won=true;toast('BREACH SEALED — CHAPTER 01 COMPLETE');document.getElementById('mission').textContent='CHAPTER 01 COMPLETE — THE MULTIVERSE IS STILL UNSTABLE.';document.getElementById('overlay').style.display='grid';document.getElementById('panel').innerHTML='<h1>CHAPTER CLEAR</h1><p>You recovered the cores and stabilized the first breach. The Sovereign has noticed you.</p><button onclick="location.reload()">REPLAY CHAPTER</button>';}
-function animate(){let dt=Math.min(clock.getDelta(),.04);if(player.started&&!renderer.xr.isPresenting){camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);let f=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));let move=new THREE.Vector3();if(keys.KeyW)move.add(f);if(keys.KeyS)move.sub(f);if(keys.KeyD)move.add(r);if(keys.KeyA)move.sub(r);if(move.lengthSq())move.normalize().multiplyScalar(8*dt);player.pos.add(move);camera.position.set(player.pos.x,1.7,player.pos.z);}
-if(player.started&&renderer.xr.isPresenting){let session=renderer.xr.getSession();let ref=renderer.xr.getReferenceSpace();for(let c of controllers){let p=new THREE.Vector3();c.getWorldPosition(p);if(c.userData.ready){let delta=p.clone().sub(c.userData.prev);let nearSurface=p.y<1.1||Math.abs(p.x)>8||p.z>13;if(nearSurface&&delta.length()>.035){player.pos.addScaledVector(delta,-1.8);}}c.userData.prev.copy(p);c.userData.ready=true;}player.pos.x=THREE.MathUtils.clamp(player.pos.x,-15,15);player.pos.z=THREE.MathUtils.clamp(player.pos.z,-52,18);}
-if(held){let p=new THREE.Vector3();camera.getWorldDirection(p);held.position.copy(camera.position).add(p.multiplyScalar(1.5));}
-portal.rotation.z+=dt*.12;portal.children[1].rotation.z-=dt*.18;
-for(let d of drones){d.phase+=dt;let target=renderer.xr.isPresenting?camera.position:player.pos;let dir=target.clone().sub(d.g.position);let dist=dir.length();if(dist>2)d.g.position.addScaledVector(dir.normalize(),dt*1.3);d.g.position.y=2.5+Math.sin(d.phase*2)*.55;d.g.lookAt(target);}
-for(let s of shots){s.m.position.addScaledVector(s.v,dt);s.life-=dt;for(let i=drones.length-1;i>=0;i--){if(s.m.position.distanceTo(drones[i].g.position)<1){drones[i].hp--;s.life=0;if(drones[i].hp<=0){scene.remove(drones[i].g);drones.splice(i,1);toast('Invasion drone neutralized');}break;}}if(s.life<=0)scene.remove(s.m);}
-shots=shots.filter(s=>s.life>0);
-for(let i=cores.length-1;i>=0;i--){cores[i].rotation.y+=dt*.9;if(cores[i].position.distanceTo(player.pos)<1.5&&!held){scene.remove(cores[i]);cores.splice(i,1);player.cores++;toast('Dimensional core recovered');updateHud();}}
-if(player.cores>=3&&player.pos.distanceTo(new THREE.Vector3(0,1.7,-22))<8)finish();
-if(player.energy<100)player.energy=Math.min(100,player.energy+dt*2.2);updateHud();renderer.render(scene,camera);}
-const clock=new THREE.Clock();renderer.setAnimationLoop(animate);
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
+document.getElementById('vr').onclick=async()=>{
+try{
+if(!navigator.xr)throw new Error('WebXR unavailable');
+if(!await navigator.xr.isSessionSupported('immersive-vr'))
+throw new Error('VR unsupported');
+start();
+await renderer.xr.setSession(
+await navigator.xr.requestSession('immersive-vr',{
+optionalFeatures:['local-floor','bounded-floor']
+})
+);
+}catch(e){alert(e.message);}
+};
+
+const clock=new THREE.Clock();
+
+function animate(){
+const dt=Math.min(clock.getDelta(),.04);
+
+if(player.started&&!renderer.xr.isPresenting){
+camera.rotation.order='YXZ';
+camera.rotation.set(pitch,yaw,0);
+
+const forward=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));
+const right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));
+
+if(keys.KeyW)camera.position.addScaledVector(forward,8*dt);
+if(keys.KeyS)camera.position.addScaledVector(forward,-8*dt);
+if(keys.KeyA)camera.position.addScaledVector(right,-8*dt);
+if(keys.KeyD)camera.position.addScaledVector(right,8*dt);
+}
+
+portal.rotation.z+=dt*.15;
+
+for(const d of drones){
+if(!player.started)continue;
+const target=renderer.xr.isPresenting?camera.position:camera.position;
+const dir=target.clone().sub(d.g.position);
+if(dir.length()>2)d.g.position.addScaledVector(dir.normalize(),dt);
+}
+
+for(const s of shots){
+s.mesh.position.addScaledVector(s.velocity,dt);
+s.life-=dt;
+for(let i=drones.length-1;i>=0;i--){
+if(s.mesh.position.distanceTo(drones[i].g.position)<1){
+drones[i].hp--;
+s.life=0;
+if(drones[i].hp<=0){
+scene.remove(drones[i].g);
+drones.splice(i,1);
+}
+break;
+}
+}
+if(s.life<=0)scene.remove(s.mesh);
+}
+
+for(let i=shots.length-1;i>=0;i--)
+if(shots[i].life<=0)shots.splice(i,1);
+
+for(let i=coreObjects.length-1;i>=0;i--){
+coreObjects[i].rotation.y+=dt;
+if(player.started&&coreObjects[i].position.distanceTo(camera.position)<1.5){
+scene.remove(coreObjects[i]);
+coreObjects.splice(i,1);
+player.cores++;
+}
+}
+
+player.energy=Math.min(100,player.energy+dt*2);
+
+document.getElementById('stats').textContent=
+`HEALTH ${player.health} | ENERGY ${Math.round(player.energy)}`;
+
+document.getElementById('cores').textContent=
+`CORES ${player.cores}/3 | DRONES ${drones.length}`;
+
+renderer.render(scene,camera);
+}
+
+renderer.setAnimationLoop(animate);
+
+window.addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
 </script>
 </body>
 </html>
